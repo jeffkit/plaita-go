@@ -733,13 +733,18 @@ func TestServerReadsRealWorkerExecution(t *testing.T) {
 		t.Fatalf("preset flow: %v", err)
 	}
 	executionID := fmt.Sprintf("e2e-%d", time.Now().UnixNano())
+	// The producer's enqueue wall clock, exactly as a real carrier carries it.
+	// The worker's age gate (#29, 30-day horizon) measures from this timestamp
+	// and acks an expired carrier WITHOUT executing it — nothing is written, so
+	// the detail route answers 404. A hard-coded date here made this test a time
+	// bomb: it started failing on 2026-11-19, 30 days after its fixed timestamp.
 	payload, _ := json.Marshal(map[string]any{
 		"type":         "start",
 		"flow_id":      "hello_world_go",
 		"execution_id": executionID,
 		"params":       map[string]any{"who": "server-e2e"},
 		"tenant_id":    "",
-		"timestamp":    "2026-10-20T10:00:00.000000",
+		"timestamp":    time.Now().Format("2006-01-02T15:04:05.000000"),
 	})
 	if err := rdb.XAdd(context.Background(), &redis.XAddArgs{
 		Stream: cfg.QueueName,
