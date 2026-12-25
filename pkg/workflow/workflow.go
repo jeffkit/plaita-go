@@ -239,8 +239,8 @@ func (f *Workflow) Execute(ctx context.Context, args ExecuteArgs) (any, error) {
 	// flow-level retry stays a cheap engine-level re-execution (10ms fixed);
 	// the plaita exponential backoff and retry classification live at the
 	// node level (RecoverableErrorHandlePolicy.Retrier / executeNode).
-	flowRetrier := newLowDelayRetrier(
-		retry.WithMaxRetries(uint64(f.ErrorHandlePolicy.RetryTimes), retry.NewConstant(10*time.Millisecond)))
+	flowBackoff := retry.WithMaxRetries(uint64(f.ErrorHandlePolicy.RetryTimes), retry.NewConstant(10*time.Millisecond))
+	flowRetrier := newLowDelayRetrier(newStatefulBackoff(flowBackoff))
 	return result, flowRetrier.Do(ctx, retryFunc)
 }
 

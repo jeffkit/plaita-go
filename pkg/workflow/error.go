@@ -145,7 +145,7 @@ func (r *RecoverableErrorHandlePolicy) Backoff() Backoff {
 	b := retry.NewExponential(1 * time.Second)
 	b = retry.WithCappedDuration(30*time.Second, b)
 	b = retry.WithMaxRetries(uint64(r.RetryTimes), b)
-	return b
+	return newStatefulBackoff(b)
 }
 
 // Retrier returns the retrier by error handle policy
